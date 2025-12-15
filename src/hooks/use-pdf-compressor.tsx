@@ -41,7 +41,6 @@ export const usePDFCompressor = () => {
     try {
       const result = await pdfService.compressPDF(file, mode);
 
-      // Auto download
       const url = window.URL.createObjectURL(result.blob);
       const a = document.createElement("a");
       a.href = url;
@@ -56,7 +55,6 @@ export const usePDFCompressor = () => {
         message: "✅ PDF berhasil dikompres dan didownload!",
       });
 
-      // Reset after success
       setFile(null);
     } catch (error) {
       setStatus({
