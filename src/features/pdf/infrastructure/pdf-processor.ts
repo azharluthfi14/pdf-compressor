@@ -52,7 +52,7 @@ export class PdfProcessor {
     }
   }
 
-  getFileSync(filePath: string): number {
+  getFileSize(filePath: string): number {
     return fs.statSync(filePath).size;
   }
 
