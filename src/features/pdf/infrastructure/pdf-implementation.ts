@@ -1,5 +1,6 @@
 import path from 'path';
 
+import { PdfProcessingError } from '../errors/pdf-processing.error';
 import type { PdfRepository } from '../repositories/pdf-repository';
 import type { CompressionMode, CompressPdfInput, PdfResult } from '../types';
 import type { PdfProcessor } from './pdf-processor';
@@ -10,9 +11,11 @@ export class PdfRepositoryImplementation implements PdfRepository {
   async compress(input: CompressPdfInput): Promise<PdfResult> {
     const { filePath, originalSize, mode } = input;
 
+    const uid = crypto.randomUUID();
+
     const tmpDir = path.dirname(filePath);
-    const qpdfOut = path.join(tmpDir, 'qpdf-output.pdf');
-    const finalOut = path.join(tmpDir, 'final-output.pdf');
+    const qpdfOut = path.join(tmpDir, `${uid}-qpdf.pdf`);
+    const finalOut = path.join(tmpDir, `${uid}-final.pdf`);
 
     try {
       await this.buildStrategies(mode, { filePath, qpdfOut, finalOut });
@@ -23,6 +26,10 @@ export class PdfRepositoryImplementation implements PdfRepository {
         compressedSize,
         compressionRatio: this.calculateRatio(originalSize, compressedSize),
       };
+    } catch (error) {
+      throw new PdfProcessingError(
+        error instanceof Error ? error.message : undefined
+      );
     } finally {
       this.processor.cleanup([qpdfOut, finalOut]);
     }
@@ -63,7 +70,7 @@ export class PdfRepositoryImplementation implements PdfRepository {
 
     const strategy = strategies[mode];
     if (!strategy) {
-      throw new Error(`Unsupported compression mode: ${mode}`);
+      throw new PdfProcessingError('Invalid compression strategy');
     }
 
     await strategy();
