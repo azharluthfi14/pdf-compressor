@@ -5,5 +5,8 @@
     "source.fixAll.eslint": "always"
   },
   "tailwindCSS.classFunctions": ["cva", "cx", "cn"],
-  "typescript.tsdk": "node_modules/typescript/lib"
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "vscode.typescript-language-features"
+  }
 }

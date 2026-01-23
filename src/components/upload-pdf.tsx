@@ -1,21 +1,21 @@
-"use client";
+'use client';
 
-import { IcUpload } from "@/assets/icons/IcUpload";
+import { IcUpload } from '@/assets/icons/IcUpload';
 
 export const UploadPDF = () => {
   return (
-    <div className="bg-white rounded-4xl shadow-2xl w-full max-w-4xl mx-auto shadow-slate-200/60 p-2 md:p-4 border border-slate-100">
+    <div className="mx-auto w-full max-w-4xl rounded-4xl border border-slate-100 bg-white p-2 shadow-2xl shadow-slate-200/60 md:p-4">
       <div className="p-6 md:p-8">
-        <div className="relative border-2 border-dashed rounded-2xl p-16 transition-all duration-300 text-center flex flex-col items-center border-slate-200 bg-slate-50/50 hover:bg-slate-50">
+        <div className="relative flex flex-col items-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50 p-16 text-center transition-all duration-300 hover:bg-slate-50">
           <input
             type="file"
-            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
             accept=".pdf"
           />
-          <div className="w-20 h-20 bg-teal-500 rounded-3xl flex items-center justify-center mb-6 shadow-xl shadow-teal-100">
-            <IcUpload className="text-white w-10 h-10" />
+          <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-teal-500 shadow-xl shadow-teal-100">
+            <IcUpload className="h-10 w-10 text-white" />
           </div>
-          <h3 className="text-xl font-bold text-slate-800 mb-2">
+          <h3 className="mb-2 text-xl font-bold text-slate-800">
             Select a file or drag it here
           </h3>
           <p className="text-slate-400">PDF maximum 10MB</p>
