@@ -6,6 +6,8 @@ export interface CompressPdfInput {
   filePath: string;
   originalSize: number;
   mode: CompressionMode;
+  outputPath: string;
+  intermediatePath?: string;
 }
 
 export interface PdfResult {
