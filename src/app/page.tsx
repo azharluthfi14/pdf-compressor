@@ -9,7 +9,7 @@ export default function Home() {
         </h1>
         <p className="text-base text-slate-500 max-w-2xl mx-auto">
           Optimize your documents in seconds. Fast, secure, and completely
-          cloud-based.
+          cloud based.
         </p>
       </div>
       <UploadPDF />
