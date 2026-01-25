@@ -14,7 +14,8 @@ export class PdfValidator {
       throw new InvalidPdfFileError('File does not exist');
     }
 
-    const fd = fs.openSync(filePath, '-r');
+    const fd = fs.openSync(filePath, 'r');
+
     try {
       const buffer = Buffer.alloc(5);
       fs.readSync(fd, buffer, 0, 5, 0);

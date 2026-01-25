@@ -11,7 +11,7 @@ export class TempFileManager {
   }
 
   //   Create unique temp filepath
-  createTempFile(extension = '.pdf'): string {
+  create(extension = '.pdf'): string {
     const fileName = `${crypto.randomUUID()}${extension}`;
     const filePath = path.join(this.baseDir, fileName);
 
