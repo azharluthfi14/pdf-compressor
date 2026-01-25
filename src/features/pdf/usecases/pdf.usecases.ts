@@ -11,26 +11,18 @@ export class CompressPdfUsecase {
   }
 
   private validate(input: CompressPdfInput) {
-    const { filePath, mode, originalSize, outputPath, intermediatePath } =
-      input;
+    const { inputPath, mode, originalSize, outputPath } = input;
 
     if (!PDF_MODES.includes(mode)) {
       throw new InvalidPdfModeError(mode);
     }
 
-    if (!filePath) {
-      throw new Error(`File path is required`);
+    if (!inputPath) {
+      throw new Error(`Input path is required`);
     }
 
     if (!outputPath) {
-      throw new Error('Output file path is required');
-    }
-
-    // Balanced mode needs intermediate file
-    if (mode === 'balanced' && !intermediatePath) {
-      throw new Error(
-        'Intermediate file path is required for balanced compression mode'
-      );
+      throw new Error('Output path path is required');
     }
 
     if (originalSize <= 0) {

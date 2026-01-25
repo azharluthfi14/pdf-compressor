@@ -20,12 +20,15 @@ export async function POST(req: Request) {
     const mode = (formData.get('mode') as CompressionMode) ?? 'balanced';
 
     if (!(file instanceof File)) {
-      return NextResponse.json(
-        { message: 'File is required' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'FILE_IS_REQUIRED' }, { status: 400 });
     }
 
+    // Basic size DoS protection
+    if (file.size > 50 * 1024 * 1024) {
+      return NextResponse.json({ error: 'FILE_TOO_LARGE' }, { status: 413 });
+    }
+
+    // create temp input
     const inputPath = tempManager.createTempFile('.pdf');
     const buffer = Buffer.from(await file.arrayBuffer());
     fs.writeFileSync(inputPath, buffer);
@@ -35,7 +38,6 @@ export async function POST(req: Request) {
 
     // Prepare file temp output
     const outputPath = tempManager.createTempFile('.pdf');
-    const intermediatePath = tempManager.createTempFile('.pdf');
 
     // Build use case
     const processor = new PdfProcessor();
@@ -43,11 +45,10 @@ export async function POST(req: Request) {
     const useCase = new CompressPdfUsecase(repository);
 
     const result = await useCase.execute({
-      filePath: inputPath,
+      inputPath,
       originalSize: buffer.length,
-      mode: mode as CompressionMode,
+      mode,
       outputPath,
-      intermediatePath,
     });
 
     const compressedBuffer = fs.readFileSync(outputPath);
@@ -62,5 +63,8 @@ export async function POST(req: Request) {
   } catch (error) {
     const { status, body } = mapPdfErrorToHttp(error);
     return NextResponse.json(body, { status });
+  } finally {
+    // Cleane up for temp files
+    tempManager.cleanup();
   }
 }

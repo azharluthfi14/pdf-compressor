@@ -1,3 +1,5 @@
+import path from 'path';
+
 import { PdfProcessingError } from '../errors/pdf-processing.error';
 import type { PdfRepository } from '../repositories/pdf-repository';
 import type { CompressionMode, CompressPdfInput, PdfResult } from '../types';
@@ -7,15 +9,18 @@ export class PdfRepositoryImplementation implements PdfRepository {
   constructor(private readonly processor: PdfProcessor) {}
 
   async compress(input: CompressPdfInput): Promise<PdfResult> {
-    const { filePath, originalSize, mode, outputPath, intermediatePath } =
-      input;
+    const { inputPath, originalSize, mode, outputPath } = input;
+
+    const qpdfOut =
+      mode === 'balanced' ? this.buildIntermediatePath(outputPath) : undefined;
 
     try {
       await this.buildStrategies(mode, {
-        filePath,
-        qpdfOut: intermediatePath,
+        inputPath,
         finalOut: outputPath,
+        qpdfOut,
       });
+
       const compressedSize = this.processor.getFileSize(outputPath);
 
       return {
@@ -27,6 +32,10 @@ export class PdfRepositoryImplementation implements PdfRepository {
       throw new PdfProcessingError(
         error instanceof Error ? error.message : undefined
       );
+    } finally {
+      if (qpdfOut) {
+        this.processor.cleanup([qpdfOut]);
+      }
     }
   }
 
@@ -34,23 +43,29 @@ export class PdfRepositoryImplementation implements PdfRepository {
     return ((1 - compressed / original) * 100).toFixed(1);
   }
 
+  private buildIntermediatePath(outputPath: string): string {
+    const dir = path.dirname(outputPath);
+    const base = path.basename(outputPath, '.pdf');
+    return path.join(dir, `${base}.qpdf.pdf`);
+  }
+
   private async buildStrategies(
     mode: CompressionMode,
     paths: {
-      filePath: string;
+      inputPath: string;
       finalOut: string;
       qpdfOut?: string;
     }
   ): Promise<void> {
     const strategies: Record<CompressionMode, () => Promise<void>> = {
       safe: () =>
-        this.processor.compressWithQpdf(paths.filePath, paths.finalOut),
+        this.processor.compressWithQpdf(paths.inputPath, paths.finalOut),
 
       balanced: async () => {
         if (!paths.qpdfOut) {
           throw new PdfProcessingError('Missing intermediate output path');
         }
-        await this.processor.compressWithQpdf(paths.filePath, paths.qpdfOut);
+        await this.processor.compressWithQpdf(paths.inputPath, paths.qpdfOut);
         await this.processor.compressWithGhostscript(
           paths.qpdfOut,
           paths.finalOut,
@@ -60,7 +75,7 @@ export class PdfRepositoryImplementation implements PdfRepository {
 
       max: () =>
         this.processor.compressWithGhostscript(
-          paths.filePath,
+          paths.inputPath,
           paths.finalOut,
           '/screen'
         ),

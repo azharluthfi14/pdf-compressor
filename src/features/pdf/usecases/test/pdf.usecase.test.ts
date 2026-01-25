@@ -19,7 +19,7 @@ describe('Compress PDF Usecase', () => {
     }) satisfies PdfRepository;
 
   const baseInput = {
-    filePath: '/tmp/test.pdf',
+    inputPath: '/tmp/test.pdf',
     originalSize: 1000,
   };
 
@@ -45,6 +45,7 @@ describe('Compress PDF Usecase', () => {
     const result = await useCase.execute({
       ...baseInput,
       mode,
+      outputPath: '/tmp/output.pdf',
     });
 
     expect(repo.compress).toHaveBeenCalledOnce();
