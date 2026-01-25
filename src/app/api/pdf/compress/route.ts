@@ -19,25 +19,30 @@ export async function POST(req: Request) {
     const file = formData.get('file') as File | null;
     const mode = (formData.get('mode') as CompressionMode) ?? 'balanced';
 
-    if (!(file instanceof File)) {
+    if (
+      !file ||
+      typeof file !== 'object' ||
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      typeof (file as any).arrayBuffer !== 'function'
+    ) {
       return NextResponse.json({ error: 'FILE_IS_REQUIRED' }, { status: 400 });
     }
 
-    // Basic size DoS protection
+    // Basic size protection
     if (file.size > 50 * 1024 * 1024) {
       return NextResponse.json({ error: 'FILE_TOO_LARGE' }, { status: 413 });
     }
 
     // create temp input
-    const inputPath = tempManager.createTempFile('.pdf');
-    const buffer = Buffer.from(await file.arrayBuffer());
-    fs.writeFileSync(inputPath, buffer);
 
+    const inputPath = tempManager.create('.pdf');
+    const buffer = Buffer.from(await (file as File).arrayBuffer());
+    fs.writeFileSync(inputPath, buffer);
     // Validate pdf file
     PdfValidator.validate(inputPath);
 
     // Prepare file temp output
-    const outputPath = tempManager.createTempFile('.pdf');
+    const outputPath = tempManager.create('.pdf');
 
     // Build use case
     const processor = new PdfProcessor();
