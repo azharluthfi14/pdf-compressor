@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckCircle2, FileText, Scale, ShieldCheck, X, Zap, ZapIcon } from 'lucide-react';
+import { CheckCircle2, Download, FileText, RefreshCcw, Scale, ShieldCheck, X, Zap, ZapIcon } from 'lucide-react';
 import { useCallback } from 'react';
 import { useDropzone } from 'react-dropzone';
 
@@ -10,7 +10,7 @@ import { useCompressPdf } from '@/hooks/use-compress-pdf';
 
 export const UploadPDF = () => {
 
-  const { file, compress, mode, reset, setFile, setMode, status, download } = useCompressPdf()
+  const { file, compress, mode, reset, setFile, setMode, status, download, progress } = useCompressPdf()
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
     setFile(acceptedFiles[0] ?? null);
@@ -32,8 +32,8 @@ export const UploadPDF = () => {
       icon: <ShieldCheck className="w-6 h-6" />,
       desc: 'Quality remains high',
       reduction: '~10%',
-      color: 'text-emerald-600',
-      bg: 'bg-emerald-50'
+      color: 'text-teal-500',
+      bg: 'bg-teal-50'
     },
     {
       id: 'balanced' as CompressionMode,
@@ -72,7 +72,7 @@ export const UploadPDF = () => {
             <h3 className="mb-2 text-xl font-bold text-slate-800">
               Select a file or drag it here
             </h3>
-            <p className="text-slate-400">PDF maximum 10MB</p>
+            <p className="text-slate-400">PDF maximum <span className='font-bold'>10MB</span></p>
           </div>
         )}
         {(file && status !== 'success') && (
@@ -81,7 +81,7 @@ export const UploadPDF = () => {
             <div className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100 mb-8">
               <div className="flex items-center gap-4">
                 <div className="bg-white p-3 rounded-xl border border-slate-200">
-                  <FileText className="text-teal-600 w-6 h-6" />
+                  <FileText className="text-teal-500 w-6 h-6" />
                 </div>
                 <div>
                   <p className="font-bold text-slate-800 truncate max-w-50 md:max-w-sm">{file.name}</p>
@@ -104,7 +104,7 @@ export const UploadPDF = () => {
                       key={modeType.id}
                       onClick={() => setMode(modeType.id)}
                       className={`relative text-left p-5 rounded-2xl border-2 transition-all duration-200  ease-in-out 
-                            ${mode === modeType.id ? 'border-teal-600 bg-teal-50/30' : 'border-slate-100 bg-white hover:border-slate-200'}`}
+                            ${mode === modeType.id ? 'border-teal-500 bg-teal-50/30' : 'border-slate-100 bg-white hover:border-slate-200'}`}
                     >
                       <div className={`${modeType.color} mb-3`}>{modeType.icon}</div>
                       <p className="font-bold text-slate-800">{modeType.name}</p>
@@ -113,8 +113,8 @@ export const UploadPDF = () => {
                         {modeType.reduction}
                       </div>
                       {mode === modeType.id && (
-                        <div className="absolute top-4 right-4 text-teal-600">
-                          <CheckCircle2 className="w-5 h-5 fill-teal-600 text-white" />
+                        <div className="absolute top-4 right-4 text-teal-500">
+                          <CheckCircle2 className="w-5 h-5 fill-teal-500 text-white" />
                         </div>
                       )}
                     </button>
@@ -122,7 +122,7 @@ export const UploadPDF = () => {
                 </div>
                 <button
                   onClick={compress}
-                  className="w-full bg-teal-600 text-white font-bold py-5 rounded-2xl hover:bg-teal-700 transition-all shadow-lg shadow-teal-100 flex items-center justify-center gap-3 active:scale-[0.98]"
+                  className="w-full bg-teal-500 text-white font-bold py-5 rounded-2xl hover:bg-teal-600 transition-all shadow-lg shadow-teal-100 flex items-center justify-center gap-3 active:scale-[0.98]"
                 >
                   <ZapIcon className="w-5 h-5 fill-current" />
                   Compress PDF now
@@ -131,9 +131,15 @@ export const UploadPDF = () => {
             )}
 
             {status === 'compressing' && (
-              <div className="flex flex-col items-center py-12">
-                <p className="animate-pulse text-lg font-medium text-slate-700">
-                  Optimizing your file…
+              <div className="py-12 flex flex-col items-center">
+                <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden mb-6">
+                  <div
+                    className="h-full bg-teal-500 transition-all duration-100"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+                <p className="text-lg font-medium text-slate-700">
+                  Optimizing your file… {progress}%
                 </p>
               </div>
             )}
@@ -143,7 +149,7 @@ export const UploadPDF = () => {
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="rounded-2xl border border-slate-100 bg-slate-50 p-6 text-center">
               <div className="mb-4 flex justify-center">
-                <CheckCircle2 className="h-12 w-12 text-teal-600" />
+                <CheckCircle2 className="h-12 w-12 text-teal-500" />
               </div>
               <h3 className="mb-2 text-xl font-bold text-slate-800">
                 Compression Complete
@@ -154,14 +160,16 @@ export const UploadPDF = () => {
               <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
                 <button
                   onClick={download}
-                  className="rounded-2xl bg-teal-600 px-6 py-4 font-bold text-white shadow-lg shadow-teal-100 transition hover:bg-teal-700"
+                  className="rounded-2xl flex items-center gap-x-3 bg-teal-500 px-6 py-4 font-bold text-white shadow-lg shadow-teal-100 transition hover:bg-teal-600"
                 >
-                  Download PDF
+                  <Download className='size-5 text-white' />
+                  Download result
                 </button>
                 <button
                   onClick={reset}
-                  className="rounded-2xl border border-slate-200 bg-white px-6 py-4 font-medium text-slate-600 hover:bg-slate-50"
+                  className="rounded-2xl flex items-center gap-x-3 border border-slate-200 bg-white px-6 py-4 font-medium text-slate-600 hover:bg-slate-50"
                 >
+                  <RefreshCcw className='size-5' />
                   Compress another file
                 </button>
               </div>

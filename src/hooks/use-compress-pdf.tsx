@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import type { CompressionMode } from "@/features/pdf/types";
+import { getFilenameFromHeader } from "@/utils/compressName";
 
 type Status = 'idle' | 'compressing' | 'success' | 'error';
 
@@ -9,12 +10,16 @@ export function useCompressPdf() {
     const [mode, setMode] = useState<CompressionMode>('balanced');
     const [status, setStatus] = useState<Status>('idle');
     const [resultUrl, setResultUrl] = useState<string | null>(null);
+    const [progress, setProgress] = useState(0);
+    const [resultFileName, setResultFileName] = useState<string | null>(null);
+
 
     async function compress() {
         if (!file) return;
 
         setStatus('compressing');
-
+        setProgress(0);
+        setResultUrl(null)
 
         const formData = new FormData();
         formData.append('file', file);
@@ -25,16 +30,38 @@ export function useCompressPdf() {
             body: formData
         })
 
-        if (!response.ok) {
+        if (!response.ok || !response.body) {
             setStatus('error');
             return;
         }
 
-        const blob = await response.blob();
+        const total = Number(response.headers.get('Content-Length')) || 0;
+        const reader = response.body.getReader();
+
+        let received = 0;
+        const chunks: ArrayBuffer[] = [];
+
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            chunks.push(value.buffer);
+            received += value.byteLength;
+
+            if (total) {
+                setProgress(Math.round((received / total) * 100))
+            }
+        }
+
+        const blob = new Blob(chunks, { type: 'application/pdf' })
         const url = URL.createObjectURL(blob);
 
+        const filename =
+            getFilenameFromHeader(response) ??
+            `${file.name.replace(/\.pdf$/i, '')}.compressed.pdf`;
 
-        setResultUrl(url)
+        setResultUrl(url);
+        setResultFileName(filename);
         setStatus('success');
 
     }
@@ -44,7 +71,7 @@ export function useCompressPdf() {
 
         const a = document.createElement('a');
         a.href = resultUrl;
-        a.download = 'compressed.pdf';
+        a.download = resultFileName ?? 'compressed.pdf';
         a.click();
     }
 
@@ -54,19 +81,22 @@ export function useCompressPdf() {
         }
         setFile(null);
         setResultUrl(null);
+        setProgress(0);
+        setResultFileName(null);
         setStatus('idle');
     }
 
     return {
         file,
-        setFile,
         mode,
-        setMode,
+        resultUrl,
         status,
+        progress,
+        setMode,
+        setFile,
         compress,
         download,
         reset,
-        resultUrl,
     }
 }
 

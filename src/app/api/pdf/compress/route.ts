@@ -8,6 +8,7 @@ import { PdfValidator } from '@/features/pdf/infrastructure/pdf-validator';
 import { TempFileManager } from '@/features/pdf/infrastructure/temp-file-manager';
 import type { CompressionMode } from '@/features/pdf/types';
 import { CompressPdfUsecase } from '@/features/pdf/usecases/pdf.usecases';
+import { buildCompressedFilename } from '@/utils/compressName';
 
 export const runtime = 'nodejs';
 
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
     }
 
     // Basic size protection
-    if (file.size > 50 * 1024 * 1024) {
+    if (file.size > 10 * 1024 * 1024) {
       return NextResponse.json({ error: 'FILE_TOO_LARGE' }, { status: 413 });
     }
 
@@ -56,20 +57,32 @@ export async function POST(req: Request) {
       outputPath,
     });
 
-    const compressedBuffer = fs.readFileSync(outputPath);
+    // const compressedBuffer = fs.readFileSync(outputPath);
 
-    return new NextResponse(compressedBuffer, {
+    const stream = fs.createReadStream(outputPath);
+    const size = fs.statSync(outputPath).size;
+
+    stream.on('close', () => {
+      tempManager.cleanup();
+    });
+
+    stream.on('error', () => {
+      tempManager.cleanup();
+    });
+
+    const outputName = buildCompressedFilename(file.name);
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return new NextResponse(stream as any, {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': 'attachment; filename=compressed.pdf',
+        'Content-Disposition': `attachment; filename=${outputName}`,
+        'Content-Length': size.toString(),
         'X-Compression-Ratio': result.compressionRatio,
       },
     });
   } catch (error) {
     const { status, body } = mapPdfErrorToHttp(error);
     return NextResponse.json(body, { status });
-  } finally {
-    // Cleane up for temp files
-    tempManager.cleanup();
   }
 }
