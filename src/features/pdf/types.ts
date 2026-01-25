@@ -3,11 +3,10 @@ export type CompressionMode = 'safe' | 'balanced' | 'max';
 export type CompressionStrategy = () => Promise<void>;
 
 export interface CompressPdfInput {
-  filePath: string;
+  inputPath: string;
+  outputPath: string;
   originalSize: number;
   mode: CompressionMode;
-  outputPath: string;
-  intermediatePath?: string;
 }
 
 export interface PdfResult {

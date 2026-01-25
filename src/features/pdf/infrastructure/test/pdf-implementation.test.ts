@@ -5,16 +5,28 @@ import type { PdfProcessor } from '../pdf-processor';
 
 describe('PDF Repo Implementation', () => {
   const baseInput = {
-    filePath: '/tmp/input.pdf',
+    inputPath: '/tmp/input.pdf',
+    outputPath: '/tmp/output.pdf',
     originalSize: 1000,
   };
+
+  const createProcessor = () =>
+    ({
+      compressWithQpdf: vi.fn().mockResolvedValue(undefined),
+      compressWithGhostscript: vi.fn().mockResolvedValue(undefined),
+      getFileSize: vi.fn().mockReturnValue(500),
+      cleanup: vi.fn(),
+    }) as unknown as PdfProcessor;
 
   const cases = [
     {
       name: 'safe mode',
       mode: 'safe',
       expect: (processor: PdfProcessor) => {
-        expect(processor.compressWithQpdf).toHaveBeenCalledOnce();
+        expect(processor.compressWithQpdf).toHaveBeenCalledWith(
+          '/tmp/input.pdf',
+          '/tmp/output.pdf'
+        );
         expect(processor.compressWithGhostscript).not.toHaveBeenCalled();
       },
     },
@@ -22,8 +34,15 @@ describe('PDF Repo Implementation', () => {
       name: 'balanced mode',
       mode: 'balanced',
       expect: (processor: PdfProcessor) => {
-        expect(processor.compressWithQpdf).toHaveBeenCalledOnce();
-        expect(processor.compressWithGhostscript).toHaveBeenCalledOnce();
+        expect(processor.compressWithQpdf).toHaveBeenCalledWith(
+          '/tmp/input.pdf',
+          expect.stringContaining('.qpdf.pdf')
+        );
+        expect(processor.compressWithGhostscript).toHaveBeenCalledWith(
+          expect.stringContaining('.qpdf.pdf'),
+          '/tmp/output.pdf',
+          '/ebook'
+        );
       },
     },
     {
@@ -31,7 +50,11 @@ describe('PDF Repo Implementation', () => {
       mode: 'max',
       expect: (processor: PdfProcessor) => {
         expect(processor.compressWithQpdf).not.toHaveBeenCalled();
-        expect(processor.compressWithGhostscript).toHaveBeenCalledOnce();
+        expect(processor.compressWithGhostscript).toHaveBeenCalledWith(
+          '/tmp/input.pdf',
+          '/tmp/output.pdf',
+          '/screen'
+        );
       },
     },
   ] as const;
@@ -39,21 +62,15 @@ describe('PDF Repo Implementation', () => {
   it.each(cases)(
     'Compress PDF using $name',
     async ({ mode, expect: assert }) => {
-      const mockProcessor = {
-        compressWithQpdf: vi.fn(),
-        compressWithGhostscript: vi.fn(),
-        getFileSize: vi.fn().mockReturnValue(500),
-        cleanup: vi.fn(),
-      } as unknown as PdfProcessor;
-
-      const repo = new PdfRepositoryImplementation(mockProcessor);
+      const processor = createProcessor();
+      const repo = new PdfRepositoryImplementation(processor);
 
       const result = await repo.compress({
         ...baseInput,
         mode,
       });
 
-      assert(mockProcessor);
+      assert(processor);
 
       expect(result).toEqual({
         originalSize: 1000,
@@ -61,7 +78,14 @@ describe('PDF Repo Implementation', () => {
         compressionRatio: '50.0',
       });
 
-      expect(mockProcessor.cleanup).toHaveBeenCalledOnce();
+      if (mode === 'balanced') {
+        expect(processor.cleanup).toHaveBeenCalledOnce();
+        expect(processor.cleanup).toHaveBeenCalledWith(
+          expect.arrayContaining([expect.stringContaining('.qpdf.pdf')])
+        );
+      } else {
+        expect(processor.cleanup).not.toHaveBeenCalled();
+      }
     }
   );
 
@@ -77,12 +101,10 @@ describe('PDF Repo Implementation', () => {
 
     await expect(
       repo.compress({
-        filePath: '/tmp/input.pdf',
-        originalSize: 1000,
-        mode: 'safe',
+        ...baseInput,
+        mode: 'balanced',
       })
     ).rejects.toThrow('QPDF error');
-
     expect(mockProcessor.cleanup).toHaveBeenCalledOnce();
   });
 });
