@@ -79,6 +79,8 @@ export async function POST(req: Request) {
         'Content-Disposition': `attachment; filename=${outputName}`,
         'Content-Length': size.toString(),
         'X-Compression-Ratio': result.compressionRatio,
+        'X-Original-Size': result.originalSize.toString(),
+        'X-Compression-Size': result.compressedSize.toString(),
       },
     });
   } catch (error) {

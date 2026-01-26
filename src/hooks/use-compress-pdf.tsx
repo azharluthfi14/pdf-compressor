@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import type { CompressionMode } from "@/features/pdf/types";
-import { getFilenameFromHeader } from "@/utils/compressName";
+import type { CompressionMode, PdfResult } from "@/features/pdf/types";
+import { getFilenameFromHeader, getNumberHeader } from "@/utils/compressName";
 
 type Status = 'idle' | 'compressing' | 'success' | 'error';
 
@@ -12,7 +12,8 @@ export function useCompressPdf() {
     const [resultUrl, setResultUrl] = useState<string | null>(null);
     const [progress, setProgress] = useState(0);
     const [resultFileName, setResultFileName] = useState<string | null>(null);
-
+    const [compressionInfo, setCompressionInfo] =
+        useState<PdfResult | null>(null);
 
     async function compress() {
         if (!file) return;
@@ -59,9 +60,17 @@ export function useCompressPdf() {
         const filename =
             getFilenameFromHeader(response) ??
             `${file.name.replace(/\.pdf$/i, '')}.compressed.pdf`;
+        const originalSize = getNumberHeader(response, 'X-Original-Size') ?? file.size;
+        const compressedSize = getNumberHeader(response, 'X-Compression-Size') ?? blob.size;
+        const compressedRatio = getNumberHeader(response, 'X-Compression-Ratio') ?? 1 - compressedSize / originalSize;
 
         setResultUrl(url);
         setResultFileName(filename);
+        setCompressionInfo({
+            compressedSize: compressedSize,
+            compressionRatio: compressedRatio.toString(),
+            originalSize: originalSize
+        })
         setStatus('success');
 
     }
@@ -92,6 +101,7 @@ export function useCompressPdf() {
         resultUrl,
         status,
         progress,
+        compressionInfo,
         setMode,
         setFile,
         compress,
