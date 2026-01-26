@@ -1,10 +1,19 @@
+import Image from 'next/image';
 
 export const Footer = () => {
-    return (
-        <footer className="mt-20 py-12 border-t border-slate-200 text-center">
-            <p className="text-slate-400 text-sm flex items-center justify-center">
-                © {new Date().getFullYear()} <img src="/logo.png" className="size-5 ml-3 mr-1 opacity-65" alt="" /> FizPDF. Built for digital efficiency.
-            </p>
-        </footer>
-    )
-}
+  return (
+    <footer className="mt-20 border-t border-slate-200 py-12 text-center">
+      <p className="flex items-center justify-center text-sm text-slate-400">
+        © {new Date().getFullYear()}{' '}
+        <Image
+          src="/logo.png"
+          className="mr-1 ml-3 size-5 opacity-65"
+          alt="logo"
+          width={32}
+          height={32}
+        />{' '}
+        FizPDF. Built for digital efficiency.
+      </p>
+    </footer>
+  );
+};
